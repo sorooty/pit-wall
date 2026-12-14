@@ -6,6 +6,7 @@ import arcade
 
 from pit_wall.core.ingestion import DataError
 from pit_wall.core.replay import build_replay
+from pit_wall.replay_app.advisor import Advisor
 from pit_wall.replay_app.banner import print_banner
 from pit_wall.replay_app.menu import pick_session
 from pit_wall.replay_app.scene import Scene
@@ -19,16 +20,16 @@ def main() -> int:
         picked = pick_session()
         if picked is None:
             return 0
-        session_key, title = picked
         # Here the first load of a race can take a couple of minutes (OpenF1 rate limit), then it comes from the cache
         print("Loading replay, first load of a race can take ~2 min...")
-        scene = Scene(build_replay(session_key), title)
+        scene = Scene(build_replay(picked.session_key), picked.title)
     except KeyboardInterrupt:
         return 0
     except DataError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
-    ReplayWindow(scene)
+    # Here strategies only exist for races, the model has never seen a sprint
+    ReplayWindow(scene, Advisor(picked.session_key, picked.circuit) if picked.is_race else None)
     arcade.run()
     return 0
 

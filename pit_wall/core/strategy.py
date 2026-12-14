@@ -19,10 +19,13 @@ MODEL_FILE = Path(__file__).with_name("strategy_model.json")
 MIN_STINT = 5
 SOFT_LIMIT = 30  # laps, longer soft stints are too rare to trust the model
 MIN_USE = 0.10  # a compound below this share of the stints at a circuit is never advised
+STAY_OUT_LAPS = 15  # this close to the flag, 4 cars out of 5 stay out even on tyres over their limit
 REACT_WINDOW = 10  # a stop planned in the next 10 laps is done at once under a safety car
 CLOSE_S = 1.0  # stops costing less than this against the best lap are in the pit window
 SAFETY_CAR_GAP_S = 1.0
 DIRTY_GAP_S = 0.5  # a blocked car finishes its lap this far behind the car ahead
+# Circuits left out of the tests: stops there follow a special rule or the track position, not the tyres
+UNTESTED_CIRCUITS = {"Monte Carlo", "Lusail"}
 EVENTS = {"win": 1, "podium": 3, "points": 10}
 GREEN, SC, VSC = 0, 1, 2
 
@@ -79,7 +82,7 @@ def list_plans(car, model: Model, circuit: str, step: int = 2) -> pd.DataFrame:
     laps = range(now + 1, end - MIN_STINT + 1)
     rows = []
     # Then I list the plans, each one must use two different compounds over the race
-    if first_max >= end and len(car.used) >= 2:
+    if (first_max >= end or end - now <= STAY_OUT_LAPS) and len(car.used) >= 2:
         rows.append((0, end, end, "", ""))
     for c1 in trusted:
         if len(car.used | {c1}) >= 2:
@@ -288,7 +291,13 @@ def driver_strategies(session_key: int, circuit: str, lap: int, driver_number: i
     if car.empty:
         raise DataError(f"Driver {driver_number} is not running at lap {lap}")
     # Here the pace of the driver is not needed, it is the same in every plan and cancels out
-    return car_strategies(next(car.itertuples()), model, circuit, n)
+    row = next(car.itertuples())
+    if isinstance(row.new_compound, str):
+        # Then a car that just stopped plans from its new tyres, age minus one so its first lap is driven at their age
+        if row.new_compound not in TYRES:
+            raise DataError(f"Unknown new tyres at lap {lap}")
+        row = row._replace(compound=row.new_compound, tyre_age=row.new_age - 1, used=row.used | {row.new_compound})
+    return car_strategies(row, model, circuit, n)
 
 
 def field_forecast(session_key: int, circuit: str, lap: int, n: int = 1000) -> pd.DataFrame:
@@ -299,6 +308,8 @@ def field_forecast(session_key: int, circuit: str, lap: int, n: int = 1000) -> p
     """
     model = load_model()
     states = race_state(session_key, lap, model.wear(circuit))
+    if states.empty or states["level_any"].isna().any():
+        raise DataError(f"Not enough racing laps before lap {lap}")
     finish = simulate_field(states, model, circuit, n)
     chances = {event: (finish <= last).mean(axis=1) for event, last in EVENTS.items()}
     return states[["driver_number", "name_acronym", "position"]].assign(expected=np.median(finish, axis=1), **chances)

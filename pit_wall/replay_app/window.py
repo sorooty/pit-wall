@@ -6,6 +6,7 @@ from arcade.types import LBWH, Rect
 from pit_wall.core.replay import REPLAY_HZ
 from pit_wall.replay_app import theme as t
 from pit_wall.replay_app import widgets as w
+from pit_wall.replay_app.advisor import Advisor
 from pit_wall.replay_app.scene import Scene
 
 SPEEDS = [0.5, 1, 2, 4, 8, 16, 32, 64]
@@ -21,15 +22,17 @@ KEY_ACTIONS = {
     arcade.key.R: "restart",
 }
 MARGIN, SIDE_W, INFO_H, WEATHER_H, CONTROLS_H, TIMELINE_H, TRANSPORT_H = 10, 340, 130, 108, 150, 92, 56
+STRATEGY_H = 178
 
 
 class ReplayWindow(arcade.Window):
-    """Race replay: track map, leaderboard, driver cards, info panel and timeline."""
+    """Race replay: track map, leaderboard, driver cards, info panel, timeline, and strategies when paused."""
 
-    def __init__(self, scene: Scene) -> None:
+    def __init__(self, scene: Scene, advisor: Advisor | None = None) -> None:
         super().__init__(1600, 900, f"PIT WALL  {scene.title}", resizable=True, vsync=True)
         t.load_fonts()
         self.scene = scene
+        self.advisor = advisor
         self.text = t.TextPool()
         self.frame = 0.0
         self.speed_idx = SPEEDS.index(DEFAULT_SPEED)
@@ -51,22 +54,31 @@ class ReplayWindow(arcade.Window):
         body_h = height - body_bottom - MARGIN
         top = body_bottom + body_h
         right_x = width - SIDE_W - MARGIN
+        # The track leaves room for the strategy panel when the race is paused
+        strategy_h = STRATEGY_H + MARGIN if self._show_strategy() else 0
+        track_bottom = body_bottom + TRANSPORT_H + strategy_h
         return {
             "info": LBWH(MARGIN, top - INFO_H, SIDE_W, INFO_H),
             "weather": LBWH(MARGIN, top - INFO_H - MARGIN - WEATHER_H, SIDE_W, WEATHER_H),
             "cards": LBWH(MARGIN, body_bottom, SIDE_W, body_h - INFO_H - WEATHER_H - 2 * MARGIN),
             "board": LBWH(right_x, body_bottom + CONTROLS_H + MARGIN, SIDE_W, body_h - CONTROLS_H - MARGIN),
             "controls": LBWH(right_x, body_bottom, SIDE_W, CONTROLS_H),
-            "track": LBWH(SIDE_W + 2 * MARGIN, body_bottom + TRANSPORT_H, width - 2 * SIDE_W - 4 * MARGIN, body_h - TRANSPORT_H),
+            "track": LBWH(SIDE_W + 2 * MARGIN, track_bottom, width - 2 * SIDE_W - 4 * MARGIN, top - track_bottom),
+            "strategy": LBWH(SIDE_W + 2 * MARGIN, body_bottom + TRANSPORT_H, width - 2 * SIDE_W - 4 * MARGIN, STRATEGY_H),
             "transport": LBWH(SIDE_W + 2 * MARGIN, body_bottom, width - 2 * SIDE_W - 4 * MARGIN, TRANSPORT_H),
             "timeline": LBWH(MARGIN, MARGIN, width - 2 * MARGIN, TIMELINE_H),
         }
+
+    def _show_strategy(self) -> bool:
+        return self.advisor is not None and self.paused and bool(self.selected)
 
     def on_draw(self) -> None:
         self.clear()
         box = self._layout()
         frame = int(self.frame)
         w.draw_track(self.scene, self.frame, box["track"], self.text, self.selected)
+        if self._show_strategy():
+            w.draw_strategy(self.scene, frame, box["strategy"], self.text, self.selected, self.advisor)
         w.draw_info(self.scene, self.frame, box["info"], self.text, SPEEDS[self.speed_idx], self.paused)
         w.draw_weather(self.scene, frame, box["weather"], self.text)
         w.draw_controls(box["controls"], self.text)
@@ -114,6 +126,11 @@ class ReplayWindow(arcade.Window):
             self.to_leader = not self.to_leader
         elif symbol == arcade.key.ESCAPE:
             self.close()
+
+    def on_close(self) -> None:
+        if self.advisor is not None:
+            self.advisor.close()
+        super().on_close()
 
     def _seek_to(self, x: float) -> None:
         bar = self.seek_bar

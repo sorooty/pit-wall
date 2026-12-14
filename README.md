@@ -92,6 +92,17 @@ Below it, the weather: track and air temperature, humidity, wind speed with an a
 
 <br clear="right">
 
+### Strategy panel
+
+![Strategy panel](assets/strategy_panel.png)
+
+Press `SPACE` to pause: the panel opens under the track and answers "when should this driver stop, and on what?" for up to three followed drivers. Click another driver in the leaderboard to ask the same question for them.
+
+- **PIT LAP** is the advised lap for the next stop, **WINDOW** the laps that cost less than 1 s more.
+- Then one line per strategy: tyres, stop laps (`L24 48`), **GAP** to the first one in seconds (`TIE` under 1 s), **BEST** how often it wins in 2,000 simulated races, **WORST** what it loses on a bad day (1 race out of 10). A risky strategy can win more often and still rank lower, because I rank by the middle result.
+- It only uses the laps the driver has completed, never what happens next. It starts after lap 5, in dry races only, not in sprints.
+- A yellow message tells when to be careful: a safety car already on track is not taken into account, and Monaco and Qatar were not part of the tests.
+
 ### Timeline
 
 ![Timeline](assets/timeline.png)
@@ -104,7 +115,7 @@ The whole race on one bar. Coloured blocks are safety car, virtual safety car an
 
 | Key | Action |
 |---|---|
-| `SPACE` | Play / pause |
+| `SPACE` | Play / pause, paused opens the strategy panel |
 | `←` `→` | Seek 10 s (hold `SHIFT` for 60 s) |
 | `↑` `↓` | Playback speed, x0.5 to x64 |
 | `R` | Restart |
@@ -208,6 +219,7 @@ f1_ml_project/
       __main__.py         # entry point: banner, menu, loading, window
       banner.py           # terminal banner (pixel art car, waving flag)
       menu.py             # season / Grand Prix / session menu with back and exit
+      advisor.py          # strategies computed in the background while paused
       scene.py            # frames reshaped to (frame, driver) arrays
       window.py           # layout, playback clock, keyboard and mouse
       widgets.py          # track map, leaderboard, cards, weather, timeline, controls
@@ -245,7 +257,7 @@ Those are exactly the questions that started this project. The pit wall is now i
 
 ## Next: tyre and strategy predictions `🚧 WIP`
 
-The machine learning part of the project, in four steps. Steps 1 to 3 are done, step 4 is next.
+The machine learning part of the project, in four steps. Steps 1 to 3 are done, step 4 has started with the [strategy panel](#strategy-panel).
 
 | Step | What | How |
 |---|---|---|
@@ -265,13 +277,12 @@ driver_strategies(session_key, "Hungaroring", lap=15, driver_number=44)  # best 
 field_forecast(session_key, "Hungaroring", lap=15)                       # win, podium and points chances
 ```
 
-In the replay, predictions will arrive as an optional overlay keyed by `(frame, driver)`, exactly like the cars, so the window keeps drawing without computing anything:
+Next ideas for the replay:
 
 - **Leaderboard:** predicted finishing position, win probability
-- **Driver cards:** remaining tyre life, predicted pit lap, a top view tyre HUD (four tyres from green to red, modelled since OpenF1 has no wear data)
+- **Driver cards:** remaining tyre life, a top view tyre HUD (four tyres from green to red, modelled since OpenF1 has no wear data)
 - **Track map:** ghost car, undercut threat
 - **Timeline:** pit windows, safety car risk
-- **Strategy panel:** strategies compared side by side
 
 ---
 

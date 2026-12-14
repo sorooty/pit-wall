@@ -1,5 +1,7 @@
 """CLI menu before the replay window: season, Grand Prix, race or sprint, with back and exit."""
 
+from typing import NamedTuple
+
 import pandas as pd
 import questionary
 from prompt_toolkit import print_formatted_text
@@ -39,8 +41,17 @@ def _choices(names: pd.Series, keys: pd.Series) -> list[questionary.Choice]:
     return [questionary.Choice(name, value=(int(key), name)) for name, key in zip(names, keys)]
 
 
-def pick_session() -> tuple[int, str] | None:
-    """Ask season, Grand Prix and race or sprint, return (session_key, title), None on Exit.
+class Picked(NamedTuple):
+    """Session chosen in the menu."""
+
+    session_key: int
+    title: str
+    circuit: str
+    is_race: bool
+
+
+def pick_session() -> Picked | None:
+    """Ask season, Grand Prix and race or sprint, None on Exit.
 
     Back returns to the previous step. Ctrl+C raises KeyboardInterrupt.
     """
@@ -79,4 +90,5 @@ def pick_session() -> tuple[int, str] | None:
                 step = 1
                 continue
             session_key, session_name = answer
-            return session_key, f"{year} {meeting[1]} {session_name}"
+            circuit = events.set_index("meeting_key").loc[meeting[0], "circuit_short_name"]
+            return Picked(session_key, f"{year} {meeting[1]} {session_name}", circuit, session_name == "Race")

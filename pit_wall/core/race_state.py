@@ -56,7 +56,8 @@ def known_laps(session_key: int, lap: int) -> tuple[pd.DataFrame, int]:
     """Laps 1 to lap of every driver with tyre, pace and status, and the race distance in laps.
 
     Columns: driver_number, lap_number, stint_number, compound, tyre_age, pace (s, fuel removed), status
-    ("clean", "traffic" or the reason the lap says nothing about pace), line_time (UTC, end of the lap).
+    ("clean", "traffic" or the reason the lap says nothing about pace), line_time (UTC, end of the lap),
+    new_compound and new_age (tyres fitted as the lap ends, missing if no stop).
     """
     laps = race_laps(get_laps(session_key)).sort_values(["driver_number", "lap_number"], ignore_index=True)
     # The distance is announced before the race, so it is not a secret from the future
@@ -77,6 +78,9 @@ def known_laps(session_key: int, lap: int) -> tuple[pd.DataFrame, int]:
     next_stint = by_driver["stint_number"].shift(-1)
     in_lap = next_stint.notna() & next_stint.ne(laps["stint_number"])
     laps["in_lap"] = in_lap
+    # A car crossing the line in the pit lane is already on its next tyres, I keep them apart from the lap it just did
+    laps["new_compound"] = by_driver["compound"].shift(-1).where(in_lap)
+    laps["new_age"] = by_driver["tyre_age"].shift(-1).where(in_lap)
     # The line is crossed at the start of the next lap, useful when the lap has no time (red flag)
     end = laps["date_start"] + pd.to_timedelta(laps["lap_duration"], unit="s")
     laps["line_time"] = end.fillna(by_driver["date_start"].shift(-1))
@@ -98,6 +102,7 @@ def known_laps(session_key: int, lap: int) -> tuple[pd.DataFrame, int]:
     laps["status"] = np.select(list(reasons.values()), list(reasons), default="clean")
     laps["pace"] = laps["lap_duration"] - FUEL_S * (1 - (laps["lap_number"] - 0.5) / race_length)
     columns = ["driver_number", "lap_number", "stint_number", "compound", "tyre_age", "pace", "status", "line_time"]
+    columns += ["new_compound", "new_age"]
     return laps[columns], race_length
 
 
@@ -106,15 +111,15 @@ def race_state(session_key: int, lap: int, wear: dict[str, float]) -> pd.DataFra
 
     Columns: driver_number, name_acronym, lap, race_length, compound, tyre_age, used (compounds already used),
     position, line_time, n_clean, level (s, pace of the last clean laps without fuel nor wear, NaN if less than
-    5 clean laps), level_any (same with laps in traffic if needed).
+    5 clean laps), level_any (same with laps in traffic if needed, NaN if nobody raced yet), new_compound and new_age (see known_laps).
     """
     laps, race_length = known_laps(session_key, lap)
     laps["level"] = laps["pace"] - laps["compound"].map(wear).astype(float) * laps["tyre_age"]
-    state = laps[laps["lap_number"] == lap].set_index("driver_number")[["compound", "tyre_age", "line_time"]]
+    state = laps[laps["lap_number"] == lap].set_index("driver_number")[["compound", "tyre_age", "line_time", "new_compound", "new_age"]]
     state = state.dropna(subset=["line_time"])
     # Here I stop on a wet track: every number of the model comes from dry races
     if state["compound"].isin(WET_TYRES).any():
-        raise DataError("Cars are on wet tyres, the strategy model only knows dry races")
+        raise DataError("Wet tyres on track, dry model only")
     by_driver = laps[laps["status"] == "clean"].groupby("driver_number")
     state["n_clean"] = by_driver.size().reindex(state.index, fill_value=0)
     clean = by_driver.tail(N_ANCHOR).groupby("driver_number")["level"].mean().reindex(state.index)
@@ -125,8 +130,6 @@ def race_state(session_key: int, lap: int, wear: dict[str, float]) -> pd.DataFra
     state["level_any"] = state["level_any"].fillna(state["level_any"].median())
     state["used"] = laps.dropna(subset=["compound"]).groupby("driver_number")["compound"].agg(frozenset)
     state = state[state["compound"].isin(TYRES)]
-    if state["level_any"].isna().any() or state.empty:
-        raise DataError(f"Not enough racing laps before lap {lap} to read the pace of the cars")
     state["position"] = state["line_time"].rank(method="first").astype(int)
     names = get_drivers(session_key).set_index("driver_number")["name_acronym"]
     state = state.assign(lap=lap, race_length=race_length, name_acronym=names.reindex(state.index))

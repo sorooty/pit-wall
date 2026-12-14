@@ -7,6 +7,7 @@ from arcade.types import LBWH, Color, Rect
 from pit_wall.core.replay import REPLAY_HZ
 from pit_wall.replay_app import icons
 from pit_wall.replay_app import theme as t
+from pit_wall.replay_app.advisor import Advisor
 from pit_wall.replay_app.scene import Scene
 
 TRACK_EDGE = Color(30, 36, 64)
@@ -14,6 +15,8 @@ PIT_BADGE = Color(40, 110, 230)
 DRS_BADGE = Color(0, 200, 90)
 MAX_ROW_H = 28
 CARD_H = 150
+STRATEGY_COL_W = 250
+TIE_S = 1.0  # strategies closer than this are equal for the model
 BUTTON_W, BUTTON_H, BUTTON_GAP, GROUP_GAP, SPEED_LABEL_W = 46, 34, 6, 22, 60
 # Row centres of a driver card as shares of its inner height: speed, gear, lap and tyre, gaps
 CARD_ROWS = [0.18, 0.42, 0.64, 0.88]
@@ -187,6 +190,65 @@ def draw_driver_card(scene: Scene, frame: int, slot: int, rect: Rect, text: t.Te
         x = inner.right - 54 + i * 28
         t.draw_segment_bar(LBWH(x, inner.bottom + 32, 20, bar_h), value, colour)
         text.put(f"{key}:{label}", label, x + 10, inner.bottom + 20, t.DIM, size=9, anchor_x="center")
+
+
+def _draw_strategies(rows: list[dict], lap: int, column: Rect, text: t.TextPool, key: str) -> None:
+    """Advised pit lap in big, then one line per strategy: tyres, stop laps, gap, chance to be the best, loss on a bad day."""
+    left, right, best = column.left, column.right, rows[0]
+    if best["stops"] == 0:
+        text.put(f"{key}:pit", "NO STOP", left, column.top - 46, t.TEXT, size=18, font=t.FONT_PIXEL)
+    else:
+        now = best["stop_1"] == lap + 1
+        text.put(f"{key}:pit", "PIT NOW" if now else f"PIT LAP {best['stop_1']}", left, column.top - 46, t.TEXT, size=18, font=t.FONT_PIXEL)
+        window = f"WINDOW {best['window_start']}-{best['window_end']}"
+        text.put(f"{key}:window", window, right, column.top - 43, t.DIM, size=10, anchor_x="right")
+    # Here the numbers are right aligned under their header
+    edges = {"GAP": right - 98, "BEST": right - 48, "WORST": right}
+    for label, x in edges.items():
+        text.put(f"{key}:{label}", label, x, column.top - 66, t.DIM, size=8, anchor_x="right")
+    for i, row in enumerate(rows):
+        y, line = column.top - 82 - i * 22, f"{key}:{i}"
+        for j, compound in enumerate(row["strategy"].split(" > ")):
+            _tyre_badge(left + 8 + j * 19, y, compound, text, f"{line}:tyre{j}", radius=8)
+        laps = " ".join(str(row[s]) for s, needed in (("stop_1", 1), ("stop_2", 2)) if row["stops"] >= needed)
+        colour = t.DIM if i else t.TEXT
+        text.put(f"{line}:laps", f"L{laps}" if laps else "-", left + 64, y, colour, size=11, anchor_y="center")
+        gap = "TIE" if row["median_gap"] < TIE_S else f"+{row['median_gap']:.1f}"
+        values = (gap if i else "-", f"{row['p_best']:.0%}", f"+{row['worst_10%']:.0f}" if i else "-")
+        for name, x, value in zip(("gap", "best", "bad"), edges.values(), values):
+            text.put(f"{line}:{name}", value, x, y, colour, size=11, anchor_x="right", anchor_y="center")
+
+
+def draw_strategy(scene: Scene, frame: int, rect: Rect, text: t.TextPool, selected: list[int], advisor: Advisor) -> None:
+    """Advised pit stop and best strategies of the followed drivers, from the laps they completed."""
+    inner = t.draw_panel(rect, "Strategy", text)
+    status = scene.track_status[frame]
+    # Here I say when the advice is weak: the model never sees a safety car already on track
+    warning = ""
+    if status in ("SC", "VSC", "RED"):
+        warning = f"{STATUS_LABELS[status]} NOT TAKEN INTO ACCOUNT"
+    elif advisor.untested:
+        warning = "MODEL NOT TESTED ON THIS CIRCUIT"
+    if warning:
+        text.put("st:warning", warning, inner.right, inner.top + 15, t.TRACK_STATUS_COLOURS["YELLOW"], size=10, anchor_x="right", anchor_y="center")
+    gap = 16
+    shown = selected[: max(1, int((inner.width + gap) // (STRATEGY_COL_W + gap)))]
+    width = min((inner.width - gap * (len(shown) - 1)) / len(shown), STRATEGY_COL_W + 60)
+    for i, slot in enumerate(shown):
+        column = LBWH(inner.left + i * (width + gap), inner.bottom, width, inner.height)
+        key, lap = f"st:{i}", int(np.nan_to_num(scene.num["lap"][frame, slot])) - 1
+        arcade.draw_rect_filled(LBWH(column.left, column.top - 17, 5, 14), scene.colours[slot])
+        text.put(f"{key}:name", scene.acronyms[slot], column.left + 12, column.top - 10, t.TEXT, size=12, anchor_y="center")
+        car_status = scene.txt["status"][frame, slot]
+        if car_status in ("OUT", "FIN"):
+            text.put(f"{key}:message", "Retired" if car_status == "OUT" else "Finished", column.left, column.top - 44, t.DIM, size=11)
+            continue
+        advice = advisor.ask(scene.numbers[slot], lap)
+        if isinstance(advice, list):
+            text.put(f"{key}:lap", f"AFTER LAP {lap}", column.right, column.top - 10, t.DIM, size=9, anchor_x="right", anchor_y="center")
+            _draw_strategies(advice, lap, column, text, key)
+        else:
+            text.put(f"{key}:message", advice or "Computing...", column.left, column.top - 44, t.DIM, size=11)
 
 
 def draw_info(scene: Scene, f: float, rect: Rect, text: t.TextPool, speed: float, paused: bool) -> None:

@@ -94,7 +94,7 @@ def test_wet_tyres_and_bad_laps_are_refused(race: dict[str, pd.DataFrame]) -> No
         rs.known_laps(1, 10)
     race["get_laps"] = laps
     race["get_stints"].loc[0, "compound"] = "INTERMEDIATE"
-    with pytest.raises(DataError, match="wet tyres"):
+    with pytest.raises(DataError, match="Wet tyres"):
         rs.race_state(1, 10, dict.fromkeys(rs.TYRES, 0.1))
 
 
@@ -145,6 +145,24 @@ def test_driver_and_field_entry_points(race: dict[str, pd.DataFrame], monkeypatc
     assert field["win"].sum() == pytest.approx(1)
     with pytest.raises(DataError, match="not running"):
         st.driver_strategies(1, "x", 10, 99)
+
+
+def test_car_that_just_stopped_plans_from_its_new_tyres(race: dict[str, pd.DataFrame], monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(st, "load_model", _model)
+    # Here both cars swap mediums for hards as lap 12 ends
+    state = rs.race_state(1, 12, dict.fromkeys(rs.TYRES, 0.1))
+    assert state["compound"].tolist() == ["MEDIUM"] * 2 and state["new_compound"].tolist() == ["HARD"] * 2
+    table = st.driver_strategies(1, "x", 12, 1, n=20)
+    assert table["strategy"].str.startswith("HARD").all()
+    assert table["stops"].iloc[0] == 0
+
+
+def test_worn_tyres_can_reach_the_flag_when_a_stop_costs_more() -> None:
+    used = frozenset({"MEDIUM", "HARD"})
+    close = st.car_strategies(_car(lap=33, compound="HARD", tyre_age=36, used=used), _model(pit_default=30.0), "x", n=10)
+    far = st.list_plans(_car(lap=20, compound="HARD", tyre_age=36, used=used), _model(), "x")
+    assert close["stops"].iloc[0] == 0
+    assert far["stops"].min() == 1
 
 
 def test_no_legal_plan_left_gives_an_empty_table() -> None:
