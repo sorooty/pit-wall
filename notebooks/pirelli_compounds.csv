@@ -1,0 +1,83 @@
+year,circuit,session_key,hard,medium,soft,source
+2023,Sakhir,7953,1,2,3,https://en.wikipedia.org/wiki/2023_Bahrain_Grand_Prix
+2023,Jeddah,7779,2,3,4,https://en.wikipedia.org/wiki/2023_Saudi_Arabian_Grand_Prix
+2023,Melbourne,7787,2,3,4,https://en.wikipedia.org/wiki/2023_Australian_Grand_Prix
+2023,Baku,9070,3,4,5,https://en.wikipedia.org/wiki/2023_Azerbaijan_Grand_Prix
+2023,Miami,9078,2,3,4,https://en.wikipedia.org/wiki/2023_Miami_Grand_Prix
+2023,Catalunya,9102,1,2,3,https://en.wikipedia.org/wiki/2023_Spanish_Grand_Prix
+2023,Montreal,9110,3,4,5,https://en.wikipedia.org/wiki/2023_Canadian_Grand_Prix
+2023,Spielberg,9118,3,4,5,https://en.wikipedia.org/wiki/2023_Austrian_Grand_Prix
+2023,Silverstone,9126,1,2,3,https://en.wikipedia.org/wiki/2023_British_Grand_Prix
+2023,Hungaroring,9133,3,4,5,https://en.wikipedia.org/wiki/2023_Hungarian_Grand_Prix
+2023,Spa-Francorchamps,9141,2,3,4,https://en.wikipedia.org/wiki/2023_Belgian_Grand_Prix
+2023,Monza,9157,3,4,5,https://en.wikipedia.org/wiki/2023_Italian_Grand_Prix
+2023,Singapore,9165,3,4,5,https://en.wikipedia.org/wiki/2023_Singapore_Grand_Prix
+2023,Suzuka,9173,1,2,3,https://en.wikipedia.org/wiki/2023_Japanese_Grand_Prix
+2023,Lusail,9221,1,2,3,https://en.wikipedia.org/wiki/2023_Qatar_Grand_Prix
+2023,Austin,9213,2,3,4,https://en.wikipedia.org/wiki/2023_United_States_Grand_Prix
+2023,Mexico City,9181,3,4,5,https://en.wikipedia.org/wiki/2023_Mexico_City_Grand_Prix
+2023,Interlagos,9205,2,3,4,https://en.wikipedia.org/wiki/2023_São_Paulo_Grand_Prix
+2023,Las Vegas,9189,3,4,5,https://en.wikipedia.org/wiki/2023_Las_Vegas_Grand_Prix
+2023,Yas Marina Circuit,9197,3,4,5,https://en.wikipedia.org/wiki/2023_Abu_Dhabi_Grand_Prix
+2024,Sakhir,9472,1,2,3,https://en.wikipedia.org/wiki/2024_Bahrain_Grand_Prix
+2024,Jeddah,9480,2,3,4,https://en.wikipedia.org/wiki/2024_Saudi_Arabian_Grand_Prix
+2024,Melbourne,9488,3,4,5,https://en.wikipedia.org/wiki/2024_Australian_Grand_Prix
+2024,Suzuka,9496,1,2,3,https://en.wikipedia.org/wiki/2024_Japanese_Grand_Prix
+2024,Shanghai,9673,2,3,4,https://en.wikipedia.org/wiki/2024_Chinese_Grand_Prix
+2024,Miami,9507,2,3,4,https://en.wikipedia.org/wiki/2024_Miami_Grand_Prix
+2024,Imola,9515,3,4,5,https://en.wikipedia.org/wiki/2024_Emilia_Romagna_Grand_Prix
+2024,Monte Carlo,9523,3,4,5,https://en.wikipedia.org/wiki/2024_Monaco_Grand_Prix
+2024,Catalunya,9539,1,2,3,https://en.wikipedia.org/wiki/2024_Spanish_Grand_Prix
+2024,Spielberg,9550,3,4,5,https://en.wikipedia.org/wiki/2024_Austrian_Grand_Prix
+2024,Hungaroring,9566,3,4,5,https://en.wikipedia.org/wiki/2024_Hungarian_Grand_Prix
+2024,Spa-Francorchamps,9574,2,3,4,https://en.wikipedia.org/wiki/2024_Belgian_Grand_Prix
+2024,Zandvoort,9582,1,2,3,https://en.wikipedia.org/wiki/2024_Dutch_Grand_Prix
+2024,Monza,9590,3,4,5,https://en.wikipedia.org/wiki/2024_Italian_Grand_Prix
+2024,Baku,9598,3,4,5,https://en.wikipedia.org/wiki/2024_Azerbaijan_Grand_Prix
+2024,Singapore,9606,3,4,5,https://en.wikipedia.org/wiki/2024_Singapore_Grand_Prix
+2024,Austin,9617,2,3,4,https://en.wikipedia.org/wiki/2024_United_States_Grand_Prix
+2024,Mexico City,9625,3,4,5,https://en.wikipedia.org/wiki/2024_Mexico_City_Grand_Prix
+2024,Las Vegas,9644,3,4,5,https://en.wikipedia.org/wiki/2024_Las_Vegas_Grand_Prix
+2024,Lusail,9655,1,2,3,https://en.wikipedia.org/wiki/2024_Qatar_Grand_Prix
+2024,Yas Marina Circuit,9662,3,4,5,https://en.wikipedia.org/wiki/2024_Abu_Dhabi_Grand_Prix
+2025,Shanghai,9998,2,3,4,https://en.wikipedia.org/wiki/2025_Chinese_Grand_Prix
+2025,Suzuka,10006,1,2,3,https://en.wikipedia.org/wiki/2025_Japanese_Grand_Prix
+2025,Sakhir,10014,1,2,3,https://en.wikipedia.org/wiki/2025_Bahrain_Grand_Prix
+2025,Jeddah,10022,3,4,5,https://en.wikipedia.org/wiki/2025_Saudi_Arabian_Grand_Prix
+2025,Miami,10033,3,4,5,https://en.wikipedia.org/wiki/2025_Miami_Grand_Prix
+2025,Imola,9987,4,5,6,https://en.wikipedia.org/wiki/2025_Emilia_Romagna_Grand_Prix
+2025,Monte Carlo,9979,4,5,6,https://en.wikipedia.org/wiki/2025_Monaco_Grand_Prix
+2025,Catalunya,9971,1,2,3,https://en.wikipedia.org/wiki/2025_Spanish_Grand_Prix
+2025,Montreal,9963,4,5,6,https://en.wikipedia.org/wiki/2025_Canadian_Grand_Prix
+2025,Spielberg,9955,3,4,5,https://en.wikipedia.org/wiki/2025_Austrian_Grand_Prix
+2025,Hungaroring,9928,3,4,5,https://en.wikipedia.org/wiki/2025_Hungarian_Grand_Prix
+2025,Zandvoort,9920,2,3,4,https://en.wikipedia.org/wiki/2025_Dutch_Grand_Prix
+2025,Monza,9912,3,4,5,https://en.wikipedia.org/wiki/2025_Italian_Grand_Prix
+2025,Baku,9904,4,5,6,https://en.wikipedia.org/wiki/2025_Azerbaijan_Grand_Prix
+2025,Singapore,9896,3,4,5,https://en.wikipedia.org/wiki/2025_Singapore_Grand_Prix
+2025,Austin,9888,1,3,4,https://en.wikipedia.org/wiki/2025_United_States_Grand_Prix
+2025,Mexico City,9877,2,4,5,https://en.wikipedia.org/wiki/2025_Mexico_City_Grand_Prix
+2025,Interlagos,9869,2,3,4,https://en.wikipedia.org/wiki/2025_São_Paulo_Grand_Prix
+2025,Las Vegas,9858,3,4,5,https://en.wikipedia.org/wiki/2025_Las_Vegas_Grand_Prix
+2025,Lusail,9850,1,2,3,https://en.wikipedia.org/wiki/2025_Qatar_Grand_Prix
+2025,Yas Marina Circuit,9839,3,4,5,https://en.wikipedia.org/wiki/2025_Abu_Dhabi_Grand_Prix
+2026,Melbourne,11234,3,4,5,https://en.wikipedia.org/wiki/2026_Australian_Grand_Prix
+2026,Shanghai,11245,2,3,4,https://en.wikipedia.org/wiki/2026_Chinese_Grand_Prix
+2026,Suzuka,11253,1,2,3,https://en.wikipedia.org/wiki/2026_Japanese_Grand_Prix
+2026,Miami,11280,3,4,5,https://en.wikipedia.org/wiki/2026_Miami_Grand_Prix
+2026,Monte Carlo,11299,3,4,5,https://en.wikipedia.org/wiki/2026_Monaco_Grand_Prix
+2026,Catalunya,11307,2,3,4,https://en.wikipedia.org/wiki/2026_Barcelona-Catalunya_Grand_Prix
+2026,Spielberg,11315,3,4,5,https://en.wikipedia.org/wiki/2026_Austrian_Grand_Prix
+2026,Silverstone,11326,1,2,3,https://en.wikipedia.org/wiki/2026_British_Grand_Prix
+2026,Spa-Francorchamps,11334,2,3,4,https://en.wikipedia.org/wiki/2026_Belgian_Grand_Prix
+2026,Hungaroring,11342,3,4,5,https://en.wikipedia.org/wiki/2026_Hungarian_Grand_Prix
+2026,Zandvoort,11353,2,3,4,https://en.wikipedia.org/wiki/2026_Dutch_Grand_Prix
+2026,Monza,11361,3,4,5,https://en.wikipedia.org/wiki/2026_Italian_Grand_Prix
+2026,Madring,11369,2,3,4,https://en.wikipedia.org/wiki/2026_Spanish_Grand_Prix
+2026,Baku,11377,3,4,5,https://en.wikipedia.org/wiki/2026_Azerbaijan_Grand_Prix
+2026,Singapore,11388,3,4,5,https://en.wikipedia.org/wiki/2026_Singapore_Grand_Prix
+2026,Austin,11396,2,3,4,https://en.wikipedia.org/wiki/2026_United_States_Grand_Prix
+2026,Mexico City,11404,3,4,5,https://en.wikipedia.org/wiki/2026_Mexico_City_Grand_Prix
+2026,Las Vegas,11420,3,4,5,https://en.wikipedia.org/wiki/2026_Las_Vegas_Grand_Prix
+2026,Lusail,11428,1,2,3,https://en.wikipedia.org/wiki/2026_Qatar_Grand_Prix
+2026,Yas Marina Circuit,11436,3,4,5,https://en.wikipedia.org/wiki/2026_Abu_Dhabi_Grand_Prix

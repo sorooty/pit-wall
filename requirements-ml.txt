@@ -1,0 +1,6 @@
+-r requirements.txt
+xgboost
+scikit-learn
+ipykernel
+nbconvert
+pyarrow
