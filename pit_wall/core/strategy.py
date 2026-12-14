@@ -300,14 +300,18 @@ def driver_strategies(session_key: int, circuit: str, lap: int, driver_number: i
     return car_strategies(row, model, circuit, n)
 
 
-def field_forecast(session_key: int, circuit: str, lap: int, n: int = 1000) -> pd.DataFrame:
+def field_forecast(
+    session_key: int, circuit: str, lap: int, n: int = 1000, drivers: tuple[int, ...] | None = None
+) -> pd.DataFrame:
     """Finishing chances of every car when the race is paused at the end of a lap, in track order.
 
     Columns: driver_number, name_acronym, position, expected (median finish), win, podium, points (0 to 1).
-    Finish on the road, penalties are not known.
+    Finish on the road, penalties are not known. Give drivers to leave out cars that have not completed the lap yet.
     """
     model = load_model()
     states = race_state(session_key, lap, model.wear(circuit))
+    if drivers is not None:
+        states = states[states["driver_number"].isin(drivers)].reset_index(drop=True)
     if states.empty or states["level_any"].isna().any():
         raise DataError(f"Not enough racing laps before lap {lap}")
     finish = simulate_field(states, model, circuit, n)

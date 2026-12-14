@@ -18,6 +18,10 @@ HIGHLIGHT = Color(255, 255, 255, 28)
 THROTTLE = Color(0, 230, 140)
 BRAKE = Color(255, 50, 60)
 BAR_OFF = Color(40, 48, 80)
+# Verdict colours, always next to a word or a number
+GOOD = Color(0, 230, 140)
+FAIR = Color(255, 165, 40)
+BAD = Color(255, 85, 85)
 
 TRACK_STATUS_COLOURS = {
     "GREEN": Color(140, 150, 185),
@@ -40,6 +44,13 @@ FALLBACK_TEAM = Color(150, 150, 150)
 FONT_PIXEL = "Kenney Mini Square"
 FONT_BODY = "Liberation Sans"
 TITLE_H = 24
+
+
+def chance_colour(chance: float) -> Color:
+    """Green from 50 %, orange from 15 %, red below, dim when it rounds to zero."""
+    # Here I judge the number as it is shown, so 15 % always has the same colour
+    chance = round(chance, 2)
+    return GOOD if chance >= 0.5 else FAIR if chance >= 0.15 else BAD if chance > 0 else DIM
 
 
 def load_fonts() -> None:

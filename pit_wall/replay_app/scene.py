@@ -45,6 +45,15 @@ class Scene:
         """UTC dates to fractional frame numbers."""
         return ((dates - self.start) / FRAME).to_numpy(dtype=float)
 
+    def completed_lap(self, frame: int) -> tuple[int, tuple[int, ...]]:
+        """Last lap completed by every racing car, and their numbers. Cars more than 2 laps behind are left out."""
+        laps, status = np.nan_to_num(self.num["lap"][frame]), self.txt["status"][frame]
+        racing = np.isin(status, ["RUN", "PIT"])
+        if not racing.any() or (status == "FIN").any():
+            return 0, ()
+        near = racing & (laps >= laps[racing].max() - 2)
+        return int(laps[near].min()) - 1, tuple(number for number, kept in zip(self.numbers, near) if kept)
+
     def order(self, frame: int) -> np.ndarray:
         """Driver slots sorted by race position at a frame, unknown positions last."""
         pos = self.num["position"][frame]

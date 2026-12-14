@@ -68,7 +68,7 @@ The track itself changes colour with the race status: grey when clear, yellow, o
 
 <img src="assets/leaderboard.png" alt="Leaderboard" width="340" align="right">
 
-Position, team stripe, driver code, current tyre compound and the gap, either **interval** to the car ahead or **gap to the leader** (press `G`). Badges on the right tell the story of each car: `DRS` open, `PIT`, `FIN` at the flag, `OUT` when retired, `+1 LAP` for lapped cars.
+Position, team stripe, driver code, current tyre compound and the gap, either **interval** to the car ahead or **gap to the leader**. Press `G` to switch, the third view shows the **finish chances**: win, podium, points. Badges on the right tell the story of each car: `DRS` open, `PIT`, `FIN` at the flag, `OUT` when retired, `+1 LAP` for lapped cars.
 
 Click a row to open or close that driver's card.
 
@@ -96,12 +96,16 @@ Below it, the weather: track and air temperature, humidity, wind speed with an a
 
 ![Strategy panel](assets/strategy_panel.png)
 
-Press `SPACE` to pause: the panel opens under the track and answers "when should this driver stop, and on what?" for up to three followed drivers. Click another driver in the leaderboard to ask the same question for them.
+One band per followed driver, updated at the end of each of their laps. It answers "when should this driver stop, on what, and where can they finish?". Follow a single driver and the band grows, with a third plan and the expected finish. Press `S` to hide the panel and give its place to the track.
 
-- **PIT LAP** is the advised lap for the next stop, **WINDOW** the laps that cost less than 1 s more.
-- Then one line per strategy: tyres, stop laps (`L24 48`), **GAP** to the first one in seconds (`TIE` under 1 s), **BEST** how often it wins in 2,000 simulated races, **WORST** what it loses on a bad day (1 race out of 10). A risky strategy can win more often and still rank lower, because I rank by the middle result.
-- It only uses the laps the driver has completed, never what happens next. It starts after lap 5, in dry races only, not in sprints.
-- A yellow message tells when to be careful: a safety car already on track is not taken into account, and Monaco and Qatar were not part of the tests.
+- **Next stop:** the advised lap, orange once the pit window is open, red when it says `PIT NOW`, green for `NO STOP`. The window holds the laps that cost less than 1 s more, it is the green line under the bar.
+- **Plans:** each bar goes from now to the flag, one block per set of tyres, with the lap they go on.
+- **Time lost** against the best plan: green under 1 s (`EQUAL`), orange under 5 s, red above.
+- **Best in:** how often the plan wins in 2,000 simulated races.
+- **Bad day:** what it loses in the worst 10 % of them. A risky plan can win more often and still rank lower, because I rank by the middle result.
+- **Win, podium, points:** finish chances, green from 50 %, orange from 15 %, red below. Press `G` to see them for the whole field in the leaderboard.
+
+It only uses the laps already driven, never what happens next. It starts after lap 5, in dry races only, not in sprints. An orange message tells when to be careful: a safety car already on track is not taken into account, and Monaco and Qatar were not part of the tests.
 
 ### Timeline
 
@@ -115,11 +119,12 @@ The whole race on one bar. Coloured blocks are safety car, virtual safety car an
 
 | Key | Action |
 |---|---|
-| `SPACE` | Play / pause, paused opens the strategy panel |
+| `SPACE` | Play / pause |
 | `←` `→` | Seek 10 s (hold `SHIFT` for 60 s) |
 | `↑` `↓` | Playback speed, x0.5 to x64 |
 | `R` | Restart |
-| `G` | Interval or gap to leader |
+| `G` | Leaderboard: interval, gap to leader, finish chances |
+| `S` | Show or hide the strategy panel |
 | Click | Leaderboard row: driver card. Timeline: seek |
 | `ESC` | Quit |
 
@@ -219,7 +224,10 @@ f1_ml_project/
       __main__.py         # entry point: banner, menu, loading, window
       banner.py           # terminal banner (pixel art car, waving flag)
       menu.py             # season / Grand Prix / session menu with back and exit
-      advisor.py          # strategies computed in the background while paused
+      advisor.py          # strategies and finish chances computed in another process
+      strategy_panel.py   # one band per followed driver: next stop, plans, finish chances
+      motion.py           # small animations
+      app_icon.py         # window and taskbar icon
       scene.py            # frames reshaped to (frame, driver) arrays
       window.py           # layout, playback clock, keyboard and mouse
       widgets.py          # track map, leaderboard, cards, weather, timeline, controls
@@ -279,7 +287,6 @@ field_forecast(session_key, "Hungaroring", lap=15)                       # win, 
 
 Next ideas for the replay:
 
-- **Leaderboard:** predicted finishing position, win probability
 - **Driver cards:** remaining tyre life, a top view tyre HUD (four tyres from green to red, modelled since OpenF1 has no wear data)
 - **Track map:** ghost car, undercut threat
 - **Timeline:** pit windows, safety car risk
