@@ -201,6 +201,9 @@ f1_ml_project/
       ingestion.py        # OpenF1 REST loading, local HTTP cache, normalized DataFrames
       telemetry.py        # fastest lap comparison, delta time, mini sectors
       replay.py           # race replay frames: cars, track status, sector flags, outline, weather
+      race_state.py       # what is known about every car when the race is paused, nothing from later laps
+      strategy.py         # Monte Carlo simulator: pit plans for one car, finishing chances for the field
+      strategy_model.json # what the simulator learned, written by notebook 03
     replay_app/           # Arcade race replay, draws core outputs only
       __main__.py         # entry point: banner, menu, loading, window
       banner.py           # terminal banner (pixel art car, waving flag)
@@ -209,6 +212,7 @@ f1_ml_project/
       window.py           # layout, playback clock, keyboard and mouse
       widgets.py          # track map, leaderboard, cards, weather, timeline, controls
       theme.py, icons.py  # palette, fonts, panels, vector icons
+  notebooks/              # lap dataset, tyre degradation, Monte Carlo: models are built and tested here
   tests/                  # pytest on synthetic data, no network
   assets/                 # README screenshots
   cache/                  # HTTP cache (git ignored)
@@ -241,7 +245,7 @@ Those are exactly the questions that started this project. The pit wall is now i
 
 ## Next: tyre and strategy predictions `🚧 WIP`
 
-The machine learning part of the project, in four steps.
+The machine learning part of the project, in four steps. Steps 1 to 3 are done, step 4 is next.
 
 | Step | What | How |
 |---|---|---|
@@ -251,6 +255,15 @@ The machine learning part of the project, in four steps.
 | **4. Predictions in the replay** | The answers, on the same screen | Pause at any lap, the simulator restarts from that state without knowing the future. |
 
 Validation is done on **whole races never seen in training** (`GroupKFold` by race, MAE in seconds per lap): mixing laps of the same race between train and test gives a falsely good score.
+
+**Where it stands.** XGBoost did not beat the linear model, so the linear model stays. On 10 races never opened before (Zandvoort to Abu Dhabi 2026), the real race time falls inside the 80 % interval 79 % of the time, and win and podium chances beat "the order does not change any more". For the points the gain is not proven. The advised stop lap is the weak part: teams stop about 4 laps earlier.
+
+```python
+from pit_wall.core.strategy import driver_strategies, field_forecast
+
+driver_strategies(session_key, "Hungaroring", lap=15, driver_number=44)  # best pit plans, favourite first
+field_forecast(session_key, "Hungaroring", lap=15)                       # win, podium and points chances
+```
 
 In the replay, predictions will arrive as an optional overlay keyed by `(frame, driver)`, exactly like the cars, so the window keeps drawing without computing anything:
 
