@@ -4,12 +4,13 @@ import numpy as np
 import pandas as pd
 from arcade.types import Color
 
-from pit_wall.core.replay import FRAME
+from pit_wall.core.replay import FRAME, REPLAY_HZ
 from pit_wall.replay_app.theme import FALLBACK_TEAM
 
 NUMERIC = ["x", "y", "speed", "throttle", "brake", "n_gear", "drs", "lap", "position",
            "gap_to_leader", "interval", "laps_down", "tyre_age"]
 TEXT_FIELDS = ["compound", "status"]
+REACTION_S = 10  # a safety car this close to the end of a lap is for the next one
 
 
 class Scene:
@@ -44,6 +45,14 @@ class Scene:
     def to_frame(self, dates: pd.Series) -> np.ndarray:
         """UTC dates to fractional frame numbers."""
         return ((dates - self.start) / FRAME).to_numpy(dtype=float)
+
+    def safety_car_just_out(self, frame: int, slot: int) -> bool:
+        """True while a car drives the lap on which the safety car came out, the moment teams decide to stop or not."""
+        if self.track_status[frame] != "SC":
+            return False
+        start = next(a for a, b, _ in self.status_runs if a <= frame < b)
+        seen = min(start + REACTION_S * REPLAY_HZ, frame)
+        return bool(self.num["lap"][seen, slot] == self.num["lap"][frame, slot])
 
     def completed_lap(self, frame: int) -> tuple[int, tuple[int, ...]]:
         """Last lap completed by every racing car, and their numbers. Cars more than 2 laps behind are left out."""

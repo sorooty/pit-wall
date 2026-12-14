@@ -165,6 +165,14 @@ def test_worn_tyres_can_reach_the_flag_when_a_stop_costs_more() -> None:
     assert far["stops"].min() == 1
 
 
+def test_safety_car_makes_an_early_stop_worth_it() -> None:
+    model = _model(pit_default=60.0)
+    calm = st.car_strategies(_car(), model, "x", n=10)
+    out = st.car_strategies(_car(), model, "x", n=10, safety_car=True)
+    assert calm["stop_1"].iloc[0] > 11
+    assert out["stop_1"].iloc[0] == 11
+
+
 def test_no_legal_plan_left_gives_an_empty_table() -> None:
     assert st.car_strategies(_car(lap=38, tyre_age=37), _model(), "x", n=10).empty
 

@@ -26,13 +26,13 @@ def _loss_colour(seconds: float, limits: tuple[float, float]) -> Color:
     return t.GOOD if seconds < limits[0] else t.FAIR if seconds < limits[1] else t.BAD
 
 
-def stop_call(best: dict, lap: int) -> tuple[str, str, Color]:
+def stop_call(best: dict, lap: int, safety_car: bool = False) -> tuple[str, str, Color]:
     """Headline, explanation and colour for the next stop of the favourite plan, lap is the lap being driven."""
     if best["stops"] == 0:
         return "NO STOP", "These tyres go to the flag", t.GOOD
     window = f"Window lap {best['window_start']} to {best['window_end']}"
     if best["stop_1"] <= lap:
-        return "PIT NOW", window, t.BAD
+        return "PIT NOW", "Cheap stop, safety car" if safety_car else window, t.BAD
     return f"PIT LAP {best['stop_1']}", window, t.FAIR if best["window_start"] <= lap else t.TEXT
 
 
@@ -123,10 +123,10 @@ def _draw_chances(
         text.put(f"{key}:expected", label, middle, band.y + 46, t.TEXT, size=12, anchor_x="center", anchor_y="center")
 
 
-def _draw_call(plan: dict, lap: int, left: float, lines: tuple[float, float, float], band: Rect, text: t.TextPool, key: str) -> None:
+def _draw_call(advice: Advice, lap: int, left: float, lines: tuple[float, float, float], band: Rect, text: t.TextPool, key: str) -> None:
     """What to do at the next stop, and the window to do it."""
     large, small = band.height > LARGE_BAND_H, band.height < SMALL_BAND_H
-    headline, reason, colour = stop_call(plan, lap)
+    headline, reason, colour = stop_call(advice.plans[0], lap, advice.safety_car)
     size = 20 if large else 12 if small else 14
     text.put(f"{key}:call", headline, left, lines[1], colour, size=size, anchor_y="center", font=t.FONT_PIXEL)
     if not small:
@@ -158,7 +158,7 @@ def _draw_band(
         message = {"OUT": "Retired", "FIN": "Finished"}.get(status) or (advice.message if advice else waiting)
         text.put(f"{key}:message", message, columns["plan"][0], band.y, t.DIM, size=12, anchor_y="center")
         return
-    _draw_call(plans[0], int(np.nan_to_num(scene.num["lap"][frame, slot])), left, lines, band, text, key)
+    _draw_call(advice, int(np.nan_to_num(scene.num["lap"][frame, slot])), left, lines, band, text, key)
     shown = plans[: 3 if large else 2]
     line_h = min(band.height / len(shown), 46)
     bar_h = 20 if large else 12 if small else 14
@@ -179,8 +179,10 @@ def draw_strategy(
     """One band per followed driver sharing the height of the panel, so one driver alone gets the full detail."""
     inner = t.draw_panel(rect, "Strategy", text)
     status = scene.track_status[frame]
-    # Here I say when the advice is weak: the model never sees a safety car already on track
-    if status in ("SC", "VSC", "RED"):
+    # Here I say what the model does not know. A safety car only counts in the plans, on the lap it comes out
+    if status == "SC":
+        note = "SAFETY CAR NOT COUNTED IN THE CHANCES"
+    elif status in ("VSC", "RED"):
         note = f"{STATUS_LABELS[status]} NOT TAKEN INTO ACCOUNT"
     else:
         note = "MODEL NOT TESTED ON THIS CIRCUIT" if advisor.untested else ""
@@ -197,7 +199,7 @@ def draw_strategy(
     for slot in selected:
         racing = scene.txt["status"][frame, slot] not in ("OUT", "FIN")
         lap = int(np.nan_to_num(scene.num["lap"][frame, slot])) - 1
-        advices.append(advisor.strategies(scene.numbers[slot], lap) if racing else None)
+        advices.append(advisor.strategies(scene.numbers[slot], lap, scene.safety_car_just_out(frame, slot)) if racing else None)
     forecast = advisor.forecast(*scene.completed_lap(frame))
     for i, (slot, advice) in enumerate(zip(selected, advices)):
         band = LBWH(inner.left, inner.top - HEADER_H - (i + 1) * band_h - i * BAND_GAP, inner.width, band_h)

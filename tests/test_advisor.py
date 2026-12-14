@@ -30,7 +30,7 @@ def _wait(ask: Callable[[], ad.Advice | None], lap: int) -> ad.Advice:
 def test_advice_is_computed_once_and_errors_become_messages(advisor: ad.Advisor, monkeypatch: pytest.MonkeyPatch) -> None:
     calls = []
 
-    def fake(session_key: int, circuit: str, lap: int, driver_number: int) -> pd.DataFrame:
+    def fake(session_key: int, circuit: str, lap: int, driver_number: int, safety_car: bool) -> pd.DataFrame:
         calls.append((driver_number, lap))
         if driver_number == 2:
             raise DataError("Wet tyres")
@@ -52,12 +52,26 @@ def test_advice_is_computed_once_and_errors_become_messages(advisor: ad.Advisor,
 def test_old_answer_stays_while_computing_but_never_one_from_the_future(
     advisor: ad.Advisor, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(ad, "driver_strategies", lambda *_: pd.DataFrame({"strategy": ["HARD"]}))
+    monkeypatch.setattr(ad, "driver_strategies", lambda *_, **__: pd.DataFrame({"strategy": ["HARD"]}))
     _wait(lambda: advisor.strategies(1, 10), 10)
     assert advisor.strategies(1, 11).lap == 10
     _wait(lambda: advisor.strategies(1, 11), 11)
     assert advisor.strategies(1, 9) is None
     assert advisor.strategies(1, 11 + ad.STALE_LAPS + 1) is None
+
+
+def test_safety_car_gets_its_own_answer(advisor: ad.Advisor, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(ad, "driver_strategies", lambda *_, safety_car: pd.DataFrame({"safety_car": [safety_car]}))
+    _wait(lambda: advisor.strategies(1, 10), 10)
+    # Here the calm answer stays until the new one is ready
+    assert advisor.strategies(1, 10, safety_car=True).safety_car is False
+    for _ in range(500):
+        if advisor.strategies(1, 10, safety_car=True).safety_car:
+            break
+        time.sleep(0.01)
+    assert advisor.strategies(1, 10, safety_car=True).plans == [{"safety_car": True}]
+    # Then going back before the safety car gives the calm answer again
+    assert advisor.strategies(1, 10).plans == [{"safety_car": False}]
 
 
 def test_motion_glides_to_the_target_and_flashes_on_change() -> None:

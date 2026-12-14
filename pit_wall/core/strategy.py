@@ -21,6 +21,9 @@ SOFT_LIMIT = 30  # laps, longer soft stints are too rare to trust the model
 MIN_USE = 0.10  # a compound below this share of the stints at a circuit is never advised
 STAY_OUT_LAPS = 15  # this close to the flag, 4 cars out of 5 stay out even on tyres over their limit
 REACT_WINDOW = 10  # a stop planned in the next 10 laps is done at once under a safety car
+# Price of a stop on the lap a safety car comes out, share of a normal one: the field bunches up and gives back most of
+# the time, not the places. Chosen on the development races, where teams stop at once or not at all
+SC_STOP_PRICE = 0.5
 CLOSE_S = 1.0  # stops costing less than this against the best lap are in the pit window
 SAFETY_CAR_GAP_S = 1.0
 DIRTY_GAP_S = 0.5  # a blocked car finishes its lap this far behind the car ahead
@@ -163,8 +166,12 @@ def _plan_costs(car, plans: pd.DataFrame, model: Model, day: dict, status: np.nd
     return cost
 
 
-def car_strategies(car, model: Model, circuit: str, n: int = 2000, seed: int = 0, top: int = 3) -> pd.DataFrame:
+def car_strategies(
+    car, model: Model, circuit: str, n: int = 2000, seed: int = 0, top: int = 3, safety_car: bool = False
+) -> pd.DataFrame:
     """Best strategies of one car (a row of race_state), favourite first. Empty when no legal plan is left.
+
+    safety_car is True when one comes out on the lap being driven, stopping at the end of this lap is then cheaper.
 
     Columns: strategy, stops, stop_1, stop_2, median_gap (s against the favourite), p_best,
     worst_10% (s against the favourite), window_start, window_end (laps for the first stop).
@@ -175,7 +182,11 @@ def car_strategies(car, model: Model, circuit: str, n: int = 2000, seed: int = 0
         return pd.DataFrame(columns=columns)
     rng = np.random.default_rng(seed)
     status = _draw_track(model, circuit, int(car.lap), int(car.race_length), n, rng)
-    cost = _plan_costs(car, plans, model, _draw_day(model, circuit, n, rng), status)
+    day = _draw_day(model, circuit, n, rng)
+    cost = _plan_costs(car, plans, model, day, status)
+    if safety_car:
+        at_once = plans["s1"].to_numpy() == int(car.lap) + 1
+        cost[at_once] -= (1 - SC_STOP_PRICE) * day["pit"][0] * model.pit_factor[status[:, int(car.lap) + 1]]
     # Here the same tyres in another order are the same strategy, only its best plan is ranked
     plans["family"] = [" + ".join(sorted(c for c in pair if c)) for pair in zip(plans["c1"], plans["c2"])]
     plans["strategy"] = [" > ".join(c for c in (car.compound, a, b) if c) for a, b in zip(plans["c1"], plans["c2"])]
@@ -283,7 +294,9 @@ def simulate_field(states: pd.DataFrame, model: Model, circuit: str, n: int = 10
     return score.argsort(axis=0).argsort(axis=0) + 1
 
 
-def driver_strategies(session_key: int, circuit: str, lap: int, driver_number: int, n: int = 2000) -> pd.DataFrame:
+def driver_strategies(
+    session_key: int, circuit: str, lap: int, driver_number: int, n: int = 2000, safety_car: bool = False
+) -> pd.DataFrame:
     """Best strategies of a driver when the race is paused at the end of a lap, see car_strategies."""
     model = load_model()
     states = race_state(session_key, lap, model.wear(circuit))
@@ -297,7 +310,7 @@ def driver_strategies(session_key: int, circuit: str, lap: int, driver_number: i
         if row.new_compound not in TYRES:
             raise DataError(f"Unknown new tyres at lap {lap}")
         row = row._replace(compound=row.new_compound, tyre_age=row.new_age - 1, used=row.used | {row.new_compound})
-    return car_strategies(row, model, circuit, n)
+    return car_strategies(row, model, circuit, n, safety_car=safety_car)
 
 
 def field_forecast(

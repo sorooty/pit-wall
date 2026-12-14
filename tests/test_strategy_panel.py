@@ -25,6 +25,17 @@ def test_completed_lap_leaves_out_retired_and_very_late_cars() -> None:
     assert _scene([21, 5, 12, np.nan], ["RUN", "OUT", "RUN", "RUN"]).completed_lap(0) == (20, (1,))
 
 
+def test_safety_car_counts_only_on_the_lap_it_comes_out() -> None:
+    scene = _scene([9, 9], ["RUN", "RUN"])
+    # Here 60 frames a lap: the safety car comes out at frame 70, on lap 9. Car 2 ends this lap 5 s later
+    scene.num["lap"] = np.column_stack([8 + np.arange(240) // 60, np.where(np.arange(240) < 90, 9, 10)]).astype(float)
+    scene.track_status = np.where(np.arange(240) >= 70, "SC", "GREEN").astype(object)
+    scene.status_runs = [(0, 70, "GREEN"), (70, 240, "SC")]
+    assert [scene.safety_car_just_out(frame, 0) for frame in (69, 71, 119, 121)] == [False, True, True, False]
+    # It had less than 10 s to react, so its next lap still counts
+    assert scene.safety_car_just_out(200, 1)
+
+
 def test_no_forecast_once_the_flag_is_out() -> None:
     assert _scene([50, 50], ["FIN", "RUN"]).completed_lap(0) == (0, ())
 
